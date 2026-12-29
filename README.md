@@ -48,6 +48,27 @@ npm run build
 Os testes de integração usam as variáveis do processo ou `.env.test.local`;
 sem overrides, seguem os valores de `.env.example`. Só executam consultas de teste, e encerram seu pool no final.
 
+## Banco de homologação e produção
+
+O módulo do banco e as migrations usam a mesma configuração. Mantenha
+bancos e credenciais separados. Configure `DATABASE_URL` como segredo de
+servidor em cada ambiente, com o formato
+`postgresql://usuario:senha@host:5432/banco?sslmode=verify-full`.
+Codifique caracteres especiais na URL. A conexão exige TLS com certificado
+válido. O único parâmetro opcional é `sslmode=require` ou `sslmode=verify-full`.
+
+Na Vercel, defina o segredo nos escopos Preview e Production separadamente.
+Fora dela, use `APP_ENV=staging` ou `APP_ENV=production`. Com esses ambientes
+declarados, a ausência da URL impede o uso das credenciais locais.
+`NODE_ENV=production` sozinho continua permitindo o build local e o teste de CI.
+
+1. Em homologação, confira a identificação do banco no provedor, rode
+   `npm run migrations:plan` e revise as alterações antes de aplicar.
+2. Após aprovação da mudança, use `npm run migrations:up` no ambiente certo.
+   Valide `/status` e `/api/v1/status` com o serviço implantado.
+3. Repita em produção com backup e credenciais próprios. Evite imprimir a
+   URL em logs e nunca a disponibilize como variável `NEXT_PUBLIC_*`.
+
 ## Migrations
 
 As alterações versionadas ficam em `infra/migrations/`. O runner usa a mesma
